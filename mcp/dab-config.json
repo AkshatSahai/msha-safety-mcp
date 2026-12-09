@@ -1,0 +1,154 @@
+{
+  "$schema": "https://github.com/Azure/data-api-builder/releases/download/v2.1.7/dab.draft.schema.json",
+  "data-source": {
+    "database-type": "mssql",
+    "connection-string": "@env('MSSQL_CONNECTION_STRING')"
+  },
+  "runtime": {
+    "rest": {
+      "enabled": false,
+      "path": "/api",
+      "request-body-strict": false
+    },
+    "graphql": {
+      "enabled": false,
+      "path": "/graphql",
+      "allow-introspection": true
+    },
+    "mcp": {
+      "enabled": true,
+      "path": "/mcp",
+      "dml-tools": {
+        "describe-entities": true,
+        "create-record": false,
+        "read-records": true,
+        "update-record": false,
+        "delete-record": false,
+        "execute-entity": true,
+        "aggregate-records": true
+      }
+    },
+    "host": {
+      "cors": {
+        "origins": [],
+        "allow-credentials": false
+      },
+      "authentication": {
+        "provider": "Unauthenticated"
+      },
+      "mode": "development"
+    },
+    "telemetry": {
+      "open-telemetry": {
+        "enabled": true,
+        "endpoint": "@env('OTEL_EXPORTER_OTLP_ENDPOINT')",
+        "headers": "@env('OTEL_EXPORTER_OTLP_HEADERS')",
+        "service-name": "@env('OTEL_SERVICE_NAME')"
+      }
+    },
+    "health": {
+      "enabled": true,
+      "roles": []
+    }
+  },
+  "autoentities": {},
+  "entities": {
+    "InjuryRatesByYear": {
+      "description": "Question 1 answer. One row per calendar year 2015-2025 for active U.S. metal/nonmetal mines (MSHA data). Columns: CAL_YR; ACTIVE_MINES (mines with operator hours > 0 that year); OPERATOR_HOURS (operator employee hours, the denominator); ALL_INJURIES (operator-employee injury reports with degree codes 01-06); DAYS_AWAY_INJURIES (degree codes 03 or 04); ALL_INJURY_RATE and DAYS_AWAY_RATE (count x 200,000 / OPERATOR_HOURS). Contractor injuries are excluded because the hours are operator-only.",
+      "source": {
+        "object": "analytics.vw_InjuryRatesByYear",
+        "type": "view",
+        "key-fields": [
+          "CAL_YR"
+        ]
+      },
+      "graphql": {
+        "enabled": true,
+        "type": {
+          "singular": "InjuryRatesByYear",
+          "plural": "InjuryRatesByYears"
+        }
+      },
+      "rest": {
+        "enabled": true
+      },
+      "permissions": [
+        {
+          "role": "anonymous",
+          "actions": [
+            {
+              "action": "read"
+            }
+          ]
+        }
+      ]
+    },
+    "SegmentInjuryRates": {
+      "description": "Question 2 Part A. Injury rates by year (2015-2025), commodity group and operating area for active U.S. metal/nonmetal mines, same rules as InjuryRatesByYear (operator employees only; all injuries = degree codes 01-06; days away = 03 or 04). One row per CAL_YR + COMMODITY_GROUP + SUBUNIT_CD. COMMODITY_GROUP: Gold, Silver, Other metal, Nonmetal, Stone, Sand and gravel, Unknown. PEER_GROUP: 'Gold and silver' or 'Other metal/nonmetal'. SUBUNIT_NAME is the operating area (Underground; Surface at underground mine; Strip, quarry, open pit; Mill or preparation plant; Office workers at mine site; others). Columns: OPERATOR_HOURS, ALL_INJURIES, DAYS_AWAY_INJURIES, DAYS_LOST_DAYS_AWAY_CASES, ALL_INJURY_RATE, DAYS_AWAY_RATE (per 200,000 hours). IMPORTANT: to combine rows (several years, groups or areas) NEVER average the rate columns. Use aggregate_records to SUM ALL_INJURIES, DAYS_AWAY_INJURIES and OPERATOR_HOURS for the same grouping, then compute rate = count x 200,000 / hours. Rows with very few hours give unstable rates; report the hours alongside any rate.",
+      "source": {
+        "object": "analytics.vw_SegmentInjuryRates",
+        "type": "view",
+        "key-fields": [
+          "CAL_YR",
+          "COMMODITY_GROUP",
+          "SUBUNIT_CD"
+        ]
+      },
+      "graphql": {
+        "enabled": true,
+        "type": {
+          "singular": "SegmentInjuryRates",
+          "plural": "SegmentInjuryRates"
+        }
+      },
+      "rest": {
+        "enabled": true
+      },
+      "permissions": [
+        {
+          "role": "anonymous",
+          "actions": [
+            {
+              "action": "read"
+            }
+          ]
+        }
+      ]
+    },
+    "InjuryDrivers": {
+      "description": "Question 2 Part B. What drives injuries. Counts of qualifying operator-employee injuries (degree codes 01-06) at active U.S. metal/nonmetal mines, 2015-2025, by CAL_YR, COMMODITY_GROUP, PEER_GROUP ('Gold and silver' or 'Other metal/nonmetal'), SUBUNIT_CD / SUBUNIT_NAME (operating area), ACCIDENT_TYPE (MSHA accident type, e.g. Over-exertion, Struck by falling object), INJ_BODY_PART and IS_DAYS_AWAY (1 = days-away case, degree code 03 or 04). Columns: INJURY_COUNT and DAYS_LOST (days away from work, summed for days-away cases only). Use aggregate_records with function sum on INJURY_COUNT or DAYS_LOST, grouped by ACCIDENT_TYPE or INJ_BODY_PART, and filter, for example PEER_GROUP eq 'Gold and silver' and IS_DAYS_AWAY eq 1. Contains no hours, so it gives counts and shares, not rates; for rates use SegmentInjuryRates.",
+      "source": {
+        "object": "analytics.vw_InjuryDriversBySegment",
+        "type": "view",
+        "key-fields": [
+          "CAL_YR",
+          "COMMODITY_GROUP",
+          "SUBUNIT_CD",
+          "ACCIDENT_TYPE",
+          "INJ_BODY_PART",
+          "IS_DAYS_AWAY"
+        ]
+      },
+      "graphql": {
+        "enabled": true,
+        "type": {
+          "singular": "InjuryDrivers",
+          "plural": "InjuryDrivers"
+        }
+      },
+      "rest": {
+        "enabled": true
+      },
+      "permissions": [
+        {
+          "role": "anonymous",
+          "actions": [
+            {
+              "action": "read"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

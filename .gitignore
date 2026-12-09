@@ -1,0 +1,7 @@
+# Raw data (download from MSHA, see README)
+*.txt
+!requirements.txt
+# Backups created by the scripts
+*.backup-*.json
+# Load error files
+errors/
